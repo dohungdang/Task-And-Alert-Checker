@@ -35,8 +35,9 @@ public class TaskService {
     private TaskRepository taskRepository;
     @Autowired
     private UserRepository userRepository;
-//    @Autowired
-//    private TagRepository tagRepository;
+    @Autowired
+    private TagRepository tagRepository;
+
     @Transactional
     public TaskResponse createTask(TaskCreateRequest taskCreateRequest) {
         Task task = new Task();
@@ -51,7 +52,11 @@ public class TaskService {
         List<User> mentionedUsers = extractAndGetMentionedUsers(task.getDescription());
         if (taskCreateRequest.getAssigneesId() != null && !taskCreateRequest.getAssigneesId().isEmpty()) {
             List<User> assignees = userRepository.findAllById(taskCreateRequest.getAssigneesId());
-             task.setAssignees(new HashSet<>(assignees));
+            task.setAssignees(new HashSet<>(assignees));
+        }
+        if (taskCreateRequest.getTagsId() != null && !taskCreateRequest.getTagsId().isEmpty()) {
+            List<Tag> tags = tagRepository.findAllById(taskCreateRequest.getTagsId());
+            task.setTags(new HashSet<>(tags));
         }
         task = taskRepository.save(task);
         task.setRootTaskId("TASK_" + task.getId());
@@ -129,15 +134,29 @@ public class TaskService {
         newTask.setDescription(taskCreateRequest.getDescription());
         newTask.setDueDate(taskCreateRequest.getDueDate());
         newTask.setPriority(taskCreateRequest.getPriority());
+        TaskStatus nextStatus = taskCreateRequest.getStatus() != null
+                ? taskCreateRequest.getStatus()
+                : currentTask.getStatus();
+        newTask.setStatus(nextStatus);
+        if (nextStatus == TaskStatus.DONE || nextStatus == TaskStatus.CANCELLED) {
+            newTask.setIsAlerted(true);
+        }
         if (taskCreateRequest.getAssigneesId() != null && !taskCreateRequest.getAssigneesId().isEmpty()) {
             List<User> assignees = userRepository.findAllById(taskCreateRequest.getAssigneesId());
             newTask.setAssignees(new HashSet<>(assignees));
         } else {
             newTask.setAssignees(new HashSet<>());
         }
+        if (taskCreateRequest.getTagsId() != null && !taskCreateRequest.getTagsId().isEmpty()) {
+            List<Tag> tags = tagRepository.findAllById(taskCreateRequest.getTagsId());
+            newTask.setTags(new HashSet<>(tags));
+        } else {
+            newTask.setTags(new HashSet<>());
+        }
         taskRepository.save(newTask);
         return mapToTaskResponse(newTask);
     }
+    @Transactional
     public TaskResponse updateTaskStatus(String rootTaskId, String status) {
         Task task = taskRepository.findByRootTaskIdAndIsActiveTrue(rootTaskId)
                 .orElseThrow(() -> new AppExceptions.ResourceNotFoundException("Không tìm thấy Task này!"));
@@ -145,9 +164,13 @@ public class TaskService {
         try {
             newStatus = TaskStatus.valueOf(status.toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new AppExceptions.BadRequestException("Trạng thái không hợp lệ. Vui lòng sử dụng: TODO, IN_PROGRESS, DONE.");
+            throw new AppExceptions.BadRequestException("Trạng thái không hợp lệ. Vui lòng sử dụng: TODO, IN_PROGRESS, DONE, CANCELLED.");
         }
         task.setStatus(newStatus);
+        if (newStatus == TaskStatus.DONE || newStatus == TaskStatus.CANCELLED) {
+            // Dừng hoàn toàn việc quét cảnh báo trễ hạn cho task đã hoàn thành hoặc bị hủy
+            task.setIsAlerted(true);
+        }
         taskRepository.save(task);
         return mapToTaskResponse(task);
     }
@@ -188,8 +211,16 @@ public class TaskService {
         taskResponse.setDueDate(task.getDueDate());
         taskResponse.setPriority(task.getPriority());
         taskResponse.setStatus(task.getStatus());
+        taskResponse.setIsAlerted(task.getIsAlerted());
         taskResponse.setVersion(task.getVersion());
         taskResponse.setActive(task.getIsActive());
+        if (task.getTags() != null) {
+            String[] tagNames = task.getTags().stream()
+                    .map(Tag::getName)
+                    .sorted()
+                    .toArray(String[]::new);
+            taskResponse.setTags(tagNames);
+        }
         if (task.getCreatedBy() != null) {
             User creator = task.getCreatedBy();
             String fullName = (creator.getLastName() != null ? creator.getLastName() : "")

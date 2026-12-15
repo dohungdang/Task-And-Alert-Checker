@@ -15,12 +15,13 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class AlertAuditLogResponse {
     private Long id;
-    private Long rootTaskId;
+    private String rootTaskId;
     private String taskTitle;
     private String sentToUsername;
     private LocalDateTime sentAt;
     private AlertChanel channel;
     private AlertStatus status;
+    private String messageContent;
     private String errorMessage;
     private String sentToEmail;
     private String sentToTelegramId;

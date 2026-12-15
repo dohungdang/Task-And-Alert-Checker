@@ -1,11 +1,17 @@
 package org.tasktracker.service;
 
-import org.springframework.stereotype.Service;
 import org.tasktracker.dto.response.UserMentionResponse;
+import org.tasktracker.dto.response.UserResponse;
+import org.tasktracker.model.Role;
 
 import java.util.List;
 
-@Service
 public interface UserService {
-    public List<UserMentionResponse> getUserMentions(String query);
+    List<UserMentionResponse> getUserMentions(String query);
+
+    List<UserResponse> getAllUsers();
+
+    UserResponse getUserById(Long userId);
+
+    UserResponse updateUserRole(Long userId, Role role);
 }

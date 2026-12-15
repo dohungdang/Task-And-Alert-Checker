@@ -5,8 +5,10 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.tasktracker.model.Task;
+import org.tasktracker.model.TaskStatus;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,6 +21,16 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
 
     List<Task> findByRootTaskIdOrderByVersionDesc(String rootTaskId);
     List<Task> findByIsActiveTrueAndIsAlertedFalseAndDueDateLessThanEqual(LocalDateTime now);
+
+    @Query("SELECT DISTINCT t FROM Task t LEFT JOIN FETCH t.assignees " +
+            "WHERE t.isActive = true " +
+            "AND t.isAlerted = false " +
+            "AND t.status NOT IN :excludedStatuses " +
+            "AND t.dueDate < :now")
+    List<Task> findOverdueTasksForAlert(
+            @Param("excludedStatuses") Collection<TaskStatus> excludedStatuses,
+            @Param("now") LocalDateTime now
+    );
 }
 
 

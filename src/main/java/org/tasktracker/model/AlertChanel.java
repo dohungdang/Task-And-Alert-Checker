@@ -7,7 +7,8 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum AlertChanel {
 
-    TELEGRAM("Telegram");
+    TELEGRAM("Telegram"),
+    EMAIL("Email");
 
     private final String label;
 }

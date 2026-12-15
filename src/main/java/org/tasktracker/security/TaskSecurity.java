@@ -18,13 +18,15 @@ public class TaskSecurity {
     public boolean canAccessTask(String rootTaskId) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.isAuthenticated()) {
-            boolean isAdmin = authentication.getAuthorities().stream()
+            boolean isAdminOrManager = authentication.getAuthorities().stream()
                     .anyMatch(grantedAuthority ->
                             grantedAuthority.getAuthority().equals("ROLE_ADMIN")
                                     || grantedAuthority.getAuthority().equals("ADMIN")
+                                    || grantedAuthority.getAuthority().equals("ROLE_MANAGER")
+                                    || grantedAuthority.getAuthority().equals("MANAGER")
                     );
 
-            if (isAdmin) {
+            if (isAdminOrManager) {
                 return true;
             }
         }

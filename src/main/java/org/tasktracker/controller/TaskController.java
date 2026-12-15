@@ -50,7 +50,7 @@ public class TaskController {
     }
 
     @GetMapping("/search")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN', 'USER')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN', 'MEMBER')")
     public ResponseEntity<Page<TaskResponse>> getTasks(@Valid @ModelAttribute TaskFilterRequest filterRequest) {
         Page<TaskResponse> tasks = taskService.getTasksWithFilter(filterRequest);
         return ResponseEntity.ok(tasks);

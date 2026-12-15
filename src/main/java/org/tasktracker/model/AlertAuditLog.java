@@ -38,4 +38,7 @@ public class AlertAuditLog {
 
     @Column(name = "error_message")
     private String errorMessage;
+
+    @Column(name = "message_content", columnDefinition = "TEXT")
+    private String messageContent;
 }
