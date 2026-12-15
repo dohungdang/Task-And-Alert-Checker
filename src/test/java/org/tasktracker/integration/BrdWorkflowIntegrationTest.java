@@ -205,4 +205,14 @@ class BrdWorkflowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].name", not(hasItem("Denied"))));
     }
+
+    @Test
+    void missingOrInvalidTokenReturns401UnauthorizedInsteadOf403() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/users"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/v1/admin/users")
+                        .header("Authorization", "Bearer invalid.jwt.token"))
+                .andExpect(status().isUnauthorized());
+    }
 }
