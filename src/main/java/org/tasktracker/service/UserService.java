@@ -14,4 +14,6 @@ public interface UserService {
     UserResponse getUserById(Long userId);
 
     UserResponse updateUserRole(Long userId, Role role);
+
+    UserResponse resetUserRoleToMember(Long userId);
 }

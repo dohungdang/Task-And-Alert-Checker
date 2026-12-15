@@ -58,10 +58,26 @@ public class UserServiceImpl implements UserService {
         if (role == null) {
             throw new AppExceptions.BadRequestException("Vai trò (role) không được để trống");
         }
+        if (role == Role.ADMIN) {
+            throw new AppExceptions.BadRequestException(
+                    "Chỉ được phép thay đổi hoặc cấp vai trò từ cấp MANAGER trở xuống (MANAGER, MEMBER), không bao gồm ADMIN"
+            );
+        }
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppExceptions.ResourceNotFoundException("Không tìm thấy User với id: " + userId));
+        if (user.getRole() == Role.ADMIN) {
+            throw new AppExceptions.AccessDeniedException(
+                    "Không được phép thay đổi hoặc xóa vai trò của tài khoản ADMIN"
+            );
+        }
         user.setRole(role);
         return UserResponse.from(userRepository.save(user));
+    }
+
+    @Override
+    @Transactional
+    public UserResponse resetUserRoleToMember(Long userId) {
+        return updateUserRole(userId, Role.MEMBER);
     }
 
     private UserMentionResponse mapToUserMentionResponse(User user) {

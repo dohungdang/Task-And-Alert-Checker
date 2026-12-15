@@ -50,6 +50,11 @@ public class AdminController {
         return ResponseEntity.ok(userService.updateUserRole(userId, request.getRole()));
     }
 
+    @DeleteMapping("/users/{userId}/role")
+    public ResponseEntity<UserResponse> resetUserRole(@PathVariable Long userId) {
+        return ResponseEntity.ok(userService.resetUserRoleToMember(userId));
+    }
+
     @GetMapping("/alert-logs")
     public ResponseEntity<Page<AlertAuditLogResponse>> getAlertAuditLogs(
             @RequestParam(required = false) AlertStatus status,

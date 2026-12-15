@@ -30,6 +30,7 @@ import java.util.Set;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -172,6 +173,8 @@ class BrdWorkflowIntegrationTest {
 
     @Test
     void adminCanListUsersAssignRoleAndViewAdminAlertLogs() throws Exception {
+        User adminUser = userRepository.findByUsername("admin").orElseThrow();
+
         mockMvc.perform(get("/api/v1/admin/users")
                         .header("Authorization", adminToken))
                 .andExpect(status().isOk())
@@ -184,6 +187,30 @@ class BrdWorkflowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("intern121"))
                 .andExpect(jsonPath("$.role").value("MANAGER"));
+
+        mockMvc.perform(delete("/api/v1/admin/users/" + intern121.getId() + "/role")
+                        .header("Authorization", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("intern121"))
+                .andExpect(jsonPath("$.role").value("MEMBER"));
+
+        // Không được gán role ADMIN
+        mockMvc.perform(patch("/api/v1/admin/users/" + intern121.getId() + "/role")
+                        .header("Authorization", adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("role", Role.ADMIN.name()))))
+                .andExpect(status().isBadRequest());
+
+        // Không được sửa hoặc xóa role của tài khoản ADMIN
+        mockMvc.perform(patch("/api/v1/admin/users/" + adminUser.getId() + "/role")
+                        .header("Authorization", adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("role", Role.MANAGER.name()))))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/v1/admin/users/" + adminUser.getId() + "/role")
+                        .header("Authorization", adminToken))
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/v1/admin/alert-logs")
                         .header("Authorization", adminToken))
